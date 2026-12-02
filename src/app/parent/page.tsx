@@ -24,7 +24,7 @@ export default async function ParentPage() {
   const people: Person[] = memberRows
     .map((m) => {
       const u = clerkUsers.find((x) => x.id === m.userId);
-      return { id: m.id, email: m.email, role: m.role, signedIn: !!m.userId, isYou: m.userId === viewer.id,
+      return { id: m.id, userId: m.userId, email: m.email, role: m.role, signedIn: !!m.userId, isYou: m.userId === viewer.id,
         name: (u && [u.firstName, u.lastName].filter(Boolean).join(" ")) || "" };
     })
     .sort((a, b) => (a.role === b.role ? 0 : a.role === "parent" ? -1 : 1));

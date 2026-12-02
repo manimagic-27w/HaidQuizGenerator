@@ -74,6 +74,7 @@ export default async function Guide() {
           <li><b>Spelling games</b> read each word aloud, so they need their sound on. Any word they slip on comes back once at the end.</li>
           <li><b>ABC Order</b> (button in the Spelling section) puts any list of words in alphabetical order, for homework that asks for it. They can type the words or load one of their spelling lists, and the letter that decides each word&apos;s place is highlighted so they learn how it works.</li>
         </ul>
+        <p className="note">To see exactly what a child sees, tap their name next to <b>See what your kids see</b> on the Quizzes tab, or <b>See their view</b> in the Family section of the Parent tab. Buttons there open previews, so nothing is saved to their account.</p>
         <p className="note">On a phone or iPad, have them open the site in Safari and choose <b>Share → Add to Home Screen</b>. It opens like an app and keeps them signed in.</p>
       </section>
 

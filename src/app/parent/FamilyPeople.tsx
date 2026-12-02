@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
-export type Person = { id: string; name: string; email: string; role: "parent" | "child"; signedIn: boolean; isYou: boolean };
+export type Person = { id: string; userId: string | null; name: string; email: string; role: "parent" | "child"; signedIn: boolean; isYou: boolean };
 
 export default function FamilyPeople({ familyName, people }: { familyName: string; people: Person[] }) {
   const router = useRouter();
@@ -42,6 +43,7 @@ export default function FamilyPeople({ familyName, people }: { familyName: strin
             </div>
             <div className="row">
               {p.role === "child" && (p.signedIn ? <span className="pill good">Signed in</span> : <span className="pill warn">Invite sent</span>)}
+              {p.role === "child" && p.signedIn && p.userId && <Link className="btn sm" href={`/parent/view/${p.userId}`}>See their view</Link>}
               {p.role === "child" && !p.signedIn && (
                 <button className="btn sm" disabled={busy === p.id}
                   onClick={() => act(p.id, `/api/family/children/${p.id}/resend`, "POST", null, () => `Sent ${p.email} a new invitation.`)}>Resend</button>
