@@ -83,6 +83,8 @@ Each list has two games, read aloud with the browser's built-in voice:
 
 Any word with a slip comes back once at the end of the game. The sentence clue is shown with the word hidden.
 
+**ABC Order** (`/spelling/abc`, button in the Spelling section): students type or paste words, or load one of their spelling lists, and get them alphabetized, ignoring capitals, spaces and hyphens. The letter that decides each word's place is highlighted. Runs in the browser; no Claude usage.
+
 **Progress** (Parent dashboard → Spelling → Progress) shows each word as Not tried, Practicing, or Mastered (right on the first try the last two times), the actual misspellings, and every game with time, hints and time away.
 
 ## Assigning quizzes

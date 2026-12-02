@@ -274,3 +274,13 @@ td select { border: 1px solid var(--rule); background: var(--paper); border-radi
 .dot.no { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .fb { animation: none; } }
 .practice { border-color: var(--accent); background: var(--accent-soft); }
+
+/* ABC order */
+.abc { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+.abc textarea { border: 1px solid var(--rule); background: var(--paper); border-radius: 8px; padding: 10px 12px; width: 100%; font-size: 17px; line-height: 1.5; }
+.abc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.abc-list li { display: flex; align-items: baseline; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+.abc-list li:last-child { border-bottom: none; }
+.abc-n { width: 26px; text-align: right; color: var(--muted); font-size: 13px; flex: none; }
+.abc-w { font: 600 20px var(--f-display), system-ui, sans-serif; overflow-wrap: anywhere; min-width: 0; }
+.abc mark, .guide mark { background: var(--hi); color: var(--hi-ink); border-radius: 3px; padding: 0 1px; }

@@ -72,6 +72,7 @@ export default async function Guide() {
           <li><b>Quizzes</b> show one question at a time. They pick an answer and tap <b>Check answer</b>: a wrong answer shows the right one with a short explanation, and the answer locks so it can&apos;t be changed after seeing it. They can skip and come back, or tap <b>Save &amp; exit</b> and resume later.</li>
           <li><b>Practice quiz:</b> after finishing a quiz you made, your child can make one practice quiz of their own from it: 20 new questions, about half on what they missed. It shows up with a <b>Practice</b> tag, for them and in your Quizzes list.</li>
           <li><b>Spelling games</b> read each word aloud, so they need their sound on. Any word they slip on comes back once at the end.</li>
+          <li><b>ABC Order</b> (button in the Spelling section) puts any list of words in alphabetical order, for homework that asks for it. They can type the words or load one of their spelling lists, and the letter that decides each word&apos;s place is highlighted so they learn how it works.</li>
         </ul>
         <p className="note">On a phone or iPad, have them open the site in Safari and choose <b>Share → Add to Home Screen</b>. It opens like an app and keeps them signed in.</p>
       </section>

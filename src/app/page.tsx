@@ -66,9 +66,14 @@ export default async function Home() {
           })}
         </div>
       )}
+      {spelling.length === 0 && !viewer.isParent && (
+        <section className="stack">
+          <div className="spread"><h2>Spelling</h2><Link className="btn sm" href="/spelling/abc">ABC Order</Link></div>
+        </section>
+      )}
       {spelling.length > 0 && (
         <section className="stack">
-          <h2>Spelling</h2>
+          <div className="spread"><h2>Spelling</h2><Link className="btn sm" href="/spelling/abc">ABC Order</Link></div>
           <div className="qlist">
             {spelling.map((l) => {
               const sum = summarize(spellProg.get(l.id) || []);

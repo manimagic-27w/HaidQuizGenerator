@@ -117,3 +117,34 @@ export const GAMES = {
   missing: { name: "Missing Letters", blurb: "Fill in the tricky letters." },
 } as const;
 export type Game = keyof typeof GAMES;
+
+export type AbcRow = {
+  word: string;
+  /** Index of the letter that puts this word after the one above it; null for the first word or a tie. */
+  decide: number | null;
+  /** True when the word above is the start of this one ("car" before "card"): shorter words come first. */
+  prefix: boolean;
+};
+
+const letters = (w: string) => [...w.toLocaleLowerCase()].map((c, i) => ({ c, i })).filter((x) => isLetter(x.c));
+
+/** Alphabetize ignoring capitals, spaces and punctuation, and work out which letter decided each word's place. */
+export function abcOrder(words: string[]): { rows: AbcRow[]; duplicates: string[] } {
+  const seen = new Map<string, string>(), duplicates: string[] = [];
+  for (const w of words) {
+    const key = letters(w).map((x) => x.c).join("");
+    if (!key) continue;
+    if (seen.has(key)) duplicates.push(w); else seen.set(key, w);
+  }
+  const collator = new Intl.Collator("en", { sensitivity: "base", ignorePunctuation: true });
+  const sorted = [...seen.values()].sort((a, b) => collator.compare(a, b) || a.localeCompare(b));
+  const rows = sorted.map((word, k): AbcRow => {
+    if (k === 0) return { word, decide: null, prefix: false };
+    const a = letters(sorted[k - 1]), b = letters(word);
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      if (collator.compare(a[i].c, b[i].c) !== 0) return { word, decide: b[i].i, prefix: false };
+    }
+    return { word, decide: null, prefix: a.length < b.length };
+  });
+  return { rows, duplicates };
+}
