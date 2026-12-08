@@ -297,3 +297,45 @@ td select { border: 1px solid var(--rule); background: var(--paper); border-radi
 .seg button { border: 0; background: transparent; border-radius: 7px; padding: 6px 14px; min-height: 34px; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+/* ---------- study plans ---------- */
+.select { border: 1px solid var(--rule); background: var(--paper); border-radius: 8px; padding: 9px 11px; font: inherit; color: var(--ink); max-width: 100%; }
+.select.sm { padding: 5px 8px; font-size: 14px; }
+.field textarea { border: 1px solid var(--rule); background: var(--paper); border-radius: 8px; padding: 9px 11px; width: 100%; font: inherit; }
+.seg.wrap { flex-wrap: wrap; }
+.seg button:disabled { opacity: .5; cursor: default; }
+.chip { border: none; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+.callout { border-left: 4px solid var(--hi); background: var(--card); border-radius: 0 10px 10px 0; padding: 10px 14px; }
+.notice.err { color: var(--bad); border-color: var(--bad); }
+.meter { height: 8px; border-radius: 99px; background: var(--rule); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 99px; }
+.meter i.good { background: var(--good); } .meter i.warn { background: var(--warn); } .meter i.bad { background: var(--bad); }
+.trend { width: 14px; font-weight: 700; color: var(--muted); }
+.today { border-left: 4px solid var(--accent); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.inline-edit { font: 700 16px var(--f-body), system-ui, sans-serif; border: 1px solid transparent; background: transparent; border-radius: 7px; padding: 3px 6px; margin-left: -7px; width: 100%; color: var(--ink); }
+.inline-edit:hover, .inline-edit:focus { border-color: var(--rule); background: var(--paper); }
+table.timeline { min-width: 560px; }
+table.timeline tr.rest td { color: var(--muted); opacity: .7; }
+table.timeline tr.missed td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
+table.timeline tr.now td { background: var(--accent-soft); }
+table.timeline tr.testday td { font-weight: 600; background: var(--hi); color: var(--hi-ink); }
+/* session runner */
+.flash { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 220px; width: 100%; padding: 28px 20px; border: 2px solid var(--rule); border-radius: 16px; background: var(--card); cursor: pointer; text-align: center; color: var(--ink); font: inherit; }
+.flash.back { border-color: var(--accent); background: var(--accent-soft); }
+.flash-text { font: 700 clamp(20px, 4.4vw, 26px)/1.35 var(--f-display), system-ui, sans-serif; max-width: 34ch; text-wrap: balance; }
+.match { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; }
+@media (max-width: 560px) { .match { grid-template-columns: 1fr; } }
+.choice.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.fill { line-height: 2.1; font-size: 17px; }
+.fill input { border: none; border-bottom: 2px solid var(--accent); background: var(--accent-soft); border-radius: 4px 4px 0 0; padding: 2px 6px; font: inherit; color: var(--ink); max-width: 100%; }
+.fill input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fill input.ok { border-bottom-color: var(--good); background: var(--good-soft); }
+.fill input.no { border-bottom-color: var(--bad); background: var(--bad-soft); }
+.order { list-style: decimal; margin: 0; padding-left: 26px; display: flex; flex-direction: column; gap: 8px; }
+.order li { display: list-item; border: 1px solid var(--rule); background: var(--card); border-radius: 10px; padding: 8px 10px; }
+.order li > span:first-child { display: inline-block; max-width: calc(100% - 90px); vertical-align: middle; }
+.order li > .row { float: right; }
+.order li.ok { border-color: var(--good); background: var(--good-soft); }
+.order li.no { border-color: var(--bad); background: var(--bad-soft); }
+.sheet textarea { border: 1px solid var(--rule); background: var(--paper); border-radius: 8px; padding: 9px 11px; width: 100%; font: inherit; }

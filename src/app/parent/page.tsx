@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, families, familyMembers, attempts, attemptAnswers, quizzes, questions, spellingLists, spellingWords, spellingSessions } from "@/db";
+import { isNull } from "drizzle-orm";
 import { listStudents, requireParent } from "@/lib/auth";
 import { IDLE_MS, fmtDur, fmtSec, fmtWhen, metrics } from "@/lib/metrics";
 import QuizManager from "./QuizManager";
@@ -9,6 +10,10 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { allowance } from "@/lib/usage";
 import SpellingManager from "./SpellingManager";
 import { summarize, wordProgress } from "@/lib/spellingProgress";
+import UpcomingTests from "@/components/study/UpcomingTests";
+import NotifyPrefs from "./NotifyPrefs";
+import { notifyPrefs } from "@/db";
+import { emailReady } from "@/lib/study/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +38,7 @@ export default async function ParentPage() {
   const rows = list.map((a) => ({ a, m: metrics({ ...a, answers: ans.filter((x) => x.attemptId === a.id) }) }));
   const quizList = await db
     .select({ id: quizzes.id, title: quizzes.title, archived: quizzes.archived, assignedTo: quizzes.assignedTo, madeByStudent: quizzes.madeByStudent, createdBy: quizzes.createdBy, count: sql<number>`count(distinct ${questions.id})::int` })
-    .from(quizzes).leftJoin(questions, eq(questions.quizId, quizzes.id)).where(eq(quizzes.ownerFamilyId, fam)).groupBy(quizzes.id).orderBy(desc(quizzes.createdAt));
+    .from(quizzes).leftJoin(questions, eq(questions.quizId, quizzes.id)).where(and(eq(quizzes.ownerFamilyId, fam), isNull(quizzes.testId))).groupBy(quizzes.id).orderBy(desc(quizzes.createdAt));
   const finishedByQuiz = Object.fromEntries(quizList.map((q) => [q.id, list.filter((a) => a.quizId === q.id && a.status === "done").length]));
 
   const cutoff = Date.now() - 30 * 864e5;
@@ -66,6 +71,8 @@ export default async function ParentPage() {
     })),
   }));
 
+  const [pref] = await db.select().from(notifyPrefs).where(eq(notifyPrefs.userId, viewer.id));
+
   return (
     <>
       <section className="spread">
@@ -83,6 +90,8 @@ export default async function ParentPage() {
           <Link className="btn" href="/parent/spelling/new">New spelling list</Link>
         </div>
       </section>
+
+      <UpcomingTests familyId={fam} students={students} />
 
       <section className="stack">
         <div className="spread"><h2>Last 30 days</h2><span className="small muted">Focused time leaves out time on other apps and idle stretches over {IDLE_MS / 1000}s</span></div>
@@ -124,6 +133,7 @@ export default async function ParentPage() {
 
       <QuizManager students={students} quizzes={quizList.map((q) => ({ ...q, finished: finishedByQuiz[q.id] || 0, madeBy: q.madeByStudent ? (students.find((st) => st.id === q.createdBy)?.name || "your child") : null }))} />
       <SpellingManager students={students} lists={spelling} />
+      <NotifyPrefs alerts={pref?.alerts ?? true} digest={pref?.digest ?? true} ready={emailReady()} />
       <FamilyPeople familyName={famRow?.name || "Your family"} people={people} />
     </>
   );

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { TERMS, type ClassRow, type Term } from "@/lib/classTerms";
 
 type Draft = { name: string; teacher: string; term: Term };
@@ -90,6 +91,7 @@ export default function ClassSchedule({ studentId, schoolYear, rows }: { student
                   <div className="small muted">{c.teacher || "No teacher added"}</div>
                 </div>
                 <div className="row" style={{ gap: 6 }}>
+                  {c.teacher && <Link className="btn sm ghost" href={`/classes/teacher?class=${c.id}`} title="Past tests teach Quiz Desk this teacher's style">Past tests</Link>}
                   <button className="btn sm" onClick={() => { setEditing(c.id); setConfirm(null); }}>Edit</button>
                   <button className="btn sm danger" disabled={busy === c.id}
                     onClick={() => confirm === c.id ? send(c.id, `/api/classes/${c.id}`, "DELETE") : setConfirm(c.id)}>

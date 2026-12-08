@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiParent } from "@/lib/auth";
 import { limitReached, recordGeneration } from "@/lib/usage";
 import { apiErrorMessage, generateQuiz, StudyGuideError, type StudyFile } from "@/lib/generate";
+import { PPTX, pptxText } from "@/lib/study/materials";
 import { DriveError, fetchDriveFile, isDriveId, MAX_DRIVE_FILES, type DriveRef } from "@/lib/drive";
 
 export const runtime = "nodejs";
@@ -34,13 +35,19 @@ export async function POST(req: Request) {
   let total = 0;
   const files: StudyFile[] = [];
   for (const f of uploads) {
-    const type = f.type === "application/pdf" || IMAGE_TYPES.includes(f.type) ? f.type : null;
-    if (!type) return NextResponse.json({ error: `${f.name} isn't a photo or PDF.` }, { status: 400 });
+    const isPptx = f.type === PPTX || /\.pptx$/i.test(f.name);
+    const type = f.type === "application/pdf" || IMAGE_TYPES.includes(f.type) ? f.type : isPptx ? PPTX : null;
+    if (!type) return NextResponse.json({ error: `${f.name} isn't a photo, PDF or PowerPoint.` }, { status: 400 });
     total += f.size;
     if (total > MAX_BYTES) {
       return NextResponse.json({ error: "The files are too large together. Use fewer pages or a smaller PDF (under about 4 MB)." }, { status: 413 });
     }
-    files.push({ mediaType: type, base64: Buffer.from(await f.arrayBuffer()).toString("base64") });
+    const buf = Buffer.from(await f.arrayBuffer());
+    if (type === PPTX) {
+      const text = await pptxText(buf).catch(() => "");
+      if (!text.trim()) return NextResponse.json({ error: `${f.name} couldn't be read. Save it as a PDF and try again.` }, { status: 400 });
+      files.push({ mediaType: "text/plain", base64: Buffer.from(`Slides from ${f.name}:\n${text}`).toString("base64") });
+    } else files.push({ mediaType: type, base64: buf.toString("base64") });
   }
 
   if (drive.length) {
@@ -50,7 +57,10 @@ export async function POST(req: Request) {
         if (total > MAX_TOTAL) {
           return NextResponse.json({ error: "The files are too large together (over about 22 MB). Use fewer files or pages." }, { status: 413 });
         }
-        files.push({ mediaType: f.mediaType, base64: f.base64 });
+        if (f.mediaType === PPTX) {
+          const text = await pptxText(Buffer.from(f.base64, "base64")).catch(() => "");
+          files.push({ mediaType: "text/plain", base64: Buffer.from(`Slides from ${f.name}:\n${text}`).toString("base64") });
+        } else files.push({ mediaType: f.mediaType, base64: f.base64 });
       }
     } catch (e) {
       if (e instanceof DriveError) return NextResponse.json({ error: e.message }, { status: 400 });

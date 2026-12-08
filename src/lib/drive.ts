@@ -16,7 +16,8 @@ const MAX_PDF = 30_000_000; // Claude reads PDFs up to 32 MB
 const MAX_IMAGE = 3_500_000; // an image Claude can take as is
 export const MAX_DRIVE_FILES = 20;
 
-export type DriveKind = "pdf" | "image" | "doc" | "slides";
+export type DriveKind = "pdf" | "image" | "doc" | "slides" | "pptx";
+const PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 export type DriveRef = { id: string; resourceKey?: string };
 export type DriveFile = DriveRef & { name: string; kind: DriveKind };
 type Meta = { id: string; name: string; mimeType: string; size?: string; thumbnailLink?: string; resourceKey?: string };
@@ -74,6 +75,7 @@ async function meta(ref: DriveRef): Promise<Meta> {
 function kindOf(mime: string): DriveKind | null {
   if (mime === "application/pdf") return "pdf";
   if (mime.startsWith("image/")) return "image";
+  if (mime === PPTX) return "pptx";
   return EXPORTABLE[mime] ?? null;
 }
 
@@ -84,7 +86,7 @@ export async function listDriveLink(raw: string): Promise<{ files: DriveFile[]; 
   const m = await meta(ref);
   if (m.mimeType !== FOLDER) {
     const kind = kindOf(m.mimeType);
-    if (!kind) throw new DriveError(`"${m.name}" isn't a PDF, photo, Google Doc or Google Slides file. Word and PowerPoint files work once opened in Google Docs or Slides (File › Save as Google Docs).`);
+    if (!kind) throw new DriveError(`"${m.name}" isn't a PDF, photo, PowerPoint, Google Doc or Google Slides file. Word files work once opened in Google Docs (File › Save as Google Docs).`);
     return { files: [{ id: m.id, name: m.name, kind, resourceKey: m.resourceKey || ref.resourceKey }], skipped: 0, more: false };
   }
   const q = encodeURIComponent(`'${m.id}' in parents and trashed = false`);
@@ -92,7 +94,7 @@ export async function listDriveLink(raw: string): Promise<{ files: DriveFile[]; 
   if (!res.ok) throw notShared(m.name);
   const all = ((await res.json()).files ?? []) as Meta[];
   const usable = all.flatMap((f) => { const kind = kindOf(f.mimeType); return kind ? [{ id: f.id, name: f.name, kind, resourceKey: f.resourceKey }] : []; });
-  if (!usable.length) throw new DriveError(`The folder "${m.name}" has no PDFs, photos, Google Docs or Slides in it${all.length ? " (subfolders aren't opened)" : ""}.`);
+  if (!usable.length) throw new DriveError(`The folder "${m.name}" has no PDFs, photos, PowerPoints, Google Docs or Slides in it${all.length ? " (subfolders aren't opened)" : ""}.`);
   return { files: usable.slice(0, MAX_DRIVE_FILES), skipped: all.length - usable.length, more: usable.length > MAX_DRIVE_FILES };
 }
 
@@ -100,13 +102,14 @@ export async function listDriveLink(raw: string): Promise<{ files: DriveFile[]; 
 export async function fetchDriveFile(ref: DriveRef): Promise<StudyFile & { bytes: number; name: string }> {
   const m = await meta(ref);
   const kind = kindOf(m.mimeType);
-  if (!kind) throw new DriveError(`"${m.name}" isn't a PDF, photo, Google Doc or Google Slides file.`);
+  if (!kind) throw new DriveError(`"${m.name}" isn't a PDF, photo, PowerPoint, Google Doc or Google Slides file.`);
   const refs = [{ id: m.id, resourceKey: m.resourceKey || ref.resourceKey }];
   const size = Number(m.size || 0);
 
   let res: Response | null = null;
   let mediaType = "application/pdf";
-  if (kind === "pdf") {
+  if (kind === "pdf" || kind === "pptx") {
+    if (kind === "pptx") mediaType = PPTX;
     if (size > MAX_PDF) throw new DriveError(`"${m.name}" is too large (over 30 MB). Split it into smaller PDFs.`);
     res = await get(`${API}/${m.id}?alt=media&supportsAllDrives=true&key=${key()}`, refs);
   } else if (kind === "doc" || kind === "slides") {

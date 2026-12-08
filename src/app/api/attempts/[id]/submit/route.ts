@@ -3,6 +3,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { db, attempts, attemptAnswers, questions } from "@/db";
 import { apiMember } from "@/lib/auth";
 import { ownOpenAttempt, progressSchema, saveProgress } from "@/lib/attempts";
+import { closePractice } from "@/lib/study/results";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -32,5 +33,7 @@ export async function POST(req: Request, { params }: Ctx) {
   }
   await db.update(attempts).set({ status: "done", score, finishedAt: new Date(), updatedAt: new Date() })
     .where(eq(attempts.id, id));
+  // A practice test from a study plan feeds her readiness by topic.
+  await closePractice(id).catch((e) => console.error("practice close failed", e));
   return NextResponse.json({ ok: true, score, total: attempt.total });
 }

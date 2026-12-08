@@ -156,7 +156,9 @@ export async function generateQuiz(files: StudyFile[], focus: string): Promise<D
   const content: Anthropic.ContentBlockParam[] = files.map((f) =>
     f.mediaType === "application/pdf"
       ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: f.base64 } }
-      : { type: "image", source: { type: "base64", media_type: f.mediaType as "image/jpeg" | "image/png" | "image/webp" | "image/gif", data: f.base64 } },
+      : f.mediaType === "text/plain"
+        ? { type: "text", text: Buffer.from(f.base64, "base64").toString("utf8") }
+        : { type: "image", source: { type: "base64", media_type: f.mediaType as "image/jpeg" | "image/png" | "image/webp" | "image/gif", data: f.base64 } },
   );
   content.push({ type: "text", text: FIRST_PROMPT(focus) });
   const input = await ask(content);

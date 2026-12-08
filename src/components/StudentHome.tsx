@@ -4,6 +4,7 @@ import { db, quizzes, questions, attempts, spellingLists, spellingWords } from "
 import { canSee } from "@/lib/auth";
 import { GAMES, type Game } from "@/lib/spelling";
 import { summarize, wordProgress } from "@/lib/spellingProgress";
+import TodayPlans from "@/components/study/TodayPlans";
 
 /**
  * A child's home screen: what's assigned to them, with their own progress.
@@ -15,10 +16,10 @@ export default async function StudentHome({ familyId, student, parentView = fals
   familyId: string; student: { id: string; name: string }; parentView?: boolean;
 }) {
   const all = await db
-    .select({ id: quizzes.id, title: quizzes.title, subject: quizzes.subject, createdAt: quizzes.createdAt, assignedTo: quizzes.assignedTo, madeByStudent: quizzes.madeByStudent, count: sql<number>`count(${questions.id})::int` })
+    .select({ id: quizzes.id, title: quizzes.title, subject: quizzes.subject, createdAt: quizzes.createdAt, assignedTo: quizzes.assignedTo, madeByStudent: quizzes.madeByStudent, testId: quizzes.testId, count: sql<number>`count(${questions.id})::int` })
     .from(quizzes).leftJoin(questions, eq(questions.quizId, quizzes.id))
     .where(and(eq(quizzes.ownerFamilyId, familyId), eq(quizzes.archived, false))).groupBy(quizzes.id).orderBy(desc(quizzes.createdAt));
-  const list = all.filter((q) => canSee(q.assignedTo, student.id));
+  const list = all.filter((q) => !q.testId && canSee(q.assignedTo, student.id));
   const allSpelling = await db
     .select({ id: spellingLists.id, title: spellingLists.title, assignedTo: spellingLists.assignedTo, createdAt: spellingLists.createdAt, count: sql<number>`count(${spellingWords.id})::int` })
     .from(spellingLists).leftJoin(spellingWords, eq(spellingWords.listId, spellingLists.id))
@@ -39,6 +40,7 @@ export default async function StudentHome({ familyId, student, parentView = fals
         </div>
         <p className="muted">{spelling.length && !list.length ? "Pick a spelling game. Turn your sound on!" : "Pick a quiz or a spelling game. Take your time."}</p>
       </section>
+      <TodayPlans familyId={familyId} studentId={student.id} parentView={parentView} />
       {!list.length && spelling.length ? null : !list.length ? (
         <div className="notice">
           <h3>No quizzes yet</h3>

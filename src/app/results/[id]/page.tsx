@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
-import { db, attempts, attemptAnswers, questions } from "@/db";
+import { db, attempts, attemptAnswers, questions, quizzes } from "@/db";
 import { requireViewer } from "@/lib/auth";
 import { LETTERS, fmtDur, fmtSec, metrics } from "@/lib/metrics";
 import { practiceStatus } from "@/lib/practice";
@@ -20,7 +20,8 @@ export default async function Results({ params }: { params: Promise<{ id: string
     .where(eq(attemptAnswers.attemptId, id)).orderBy(asc(attemptAnswers.position));
   const m = metrics({ ...a, answers: rows.map((r) => r.ans) });
   const pct = m.pct ?? 0;
-  const practice = a.studentId === viewer.id ? await practiceStatus(a.quizId, viewer) : { kind: "none" as const };
+  const [qz] = a.quizId ? await db.select({ testId: quizzes.testId }).from(quizzes).where(eq(quizzes.id, a.quizId)) : [];
+  const practice = a.studentId === viewer.id && !qz?.testId ? await practiceStatus(a.quizId, viewer) : { kind: "none" as const };
   const missed = rows.filter((r) => r.ans.correct === false).length;
 
   return (
@@ -34,7 +35,7 @@ export default async function Results({ params }: { params: Promise<{ id: string
           : pct >= 60 ? "Getting there. Reread the explanations, then try it again tomorrow."
           : "This one needs another pass through the study guide before a retake."}</p>
         <div className="row">
-          <Link className="btn primary" href="/">Back to quizzes</Link>
+          {qz?.testId ? <Link className="btn primary" href={`/tests/${qz.testId}`}>Back to the plan</Link> : <Link className="btn primary" href="/">Back to quizzes</Link>}
           {viewer.isParent && <Link className="btn" href={`/parent/attempts/${a.id}`}>Time breakdown</Link>}
         </div>
       </section>

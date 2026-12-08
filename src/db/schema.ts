@@ -1,5 +1,5 @@
 import {
-  pgTable, uuid, text, integer, boolean, timestamp, jsonb, primaryKey, index,
+  pgTable, uuid, text, integer, boolean, timestamp, jsonb, primaryKey, index, uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -26,7 +26,7 @@ export const generations = pgTable("generations", {
   id: uuid("id").primaryKey().defaultRandom(),
   familyId: uuid("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
   userId: text("user_id").notNull(),
-  kind: text("kind", { enum: ["quiz", "round", "spelling", "practice"] }).notNull(),
+  kind: text("kind", { enum: ["quiz", "round", "spelling", "practice", "plan", "teacher"] }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("generations_family_idx").on(t.familyId, t.createdAt)]);
 
@@ -47,6 +47,8 @@ export const quizzes = pgTable("quizzes", {
   sourceQuizId: uuid("source_quiz_id"),
   // a practice quiz a student made for themselves; only one per parent-made quiz
   madeByStudent: boolean("made_by_student").notNull().default(false),
+  // a timed practice test written for a study plan; shown inside the plan instead of the quiz list
+  testId: uuid("test_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -175,3 +177,178 @@ export const classes = pgTable("classes", {
   term: text("term", { enum: ["year", "fall", "spring"] }).notNull().default("year"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("classes_student_idx").on(t.ownerFamilyId, t.studentId, t.schoolYear)]);
+
+// ---------- study plans ----------
+
+export type TestStatus = "mapping" | "review" | "active" | "paused" | "done";
+
+/** A test a student is preparing for: the date, the materials, and a plan of short sessions. */
+export const tests = pgTable("tests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerFamilyId: uuid("owner_family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+  studentId: text("student_id").notNull(),
+  classId: uuid("class_id"),
+  title: text("title").notNull(),
+  subject: text("subject").notNull().default(""),
+  teacher: text("teacher").notNull().default(""),
+  // YYYY-MM-DD, US Eastern
+  testDate: text("test_date").notNull(),
+  // mixed | multiple_choice | short_answer | essay | vocab
+  format: text("format").notNull().default("mixed"),
+  status: text("status", { enum: ["mapping", "review", "active", "paused", "done"] }).notNull().default("mapping"),
+  mapError: text("map_error").notNull().default(""),
+  // days of the week she can study (0 = Sunday)
+  weekdays: jsonb("weekdays").$type<number[]>().notNull().default(sql`'[0,1,2,3,4,5,6]'::jsonb`),
+  offDays: jsonb("off_days").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  sessionsPerDay: integer("sessions_per_day").notNull().default(1),
+  parentNote: text("parent_note").notNull().default(""),
+  parentNoteAt: timestamp("parent_note_at", { withTimezone: true }),
+  // soft approval: the plan runs right away; a parent marks it reviewed
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  grade: integer("grade"),
+  gradeStatus: text("grade_status", { enum: ["none", "pending", "approved"] }).notNull().default("none"),
+  finalReadiness: integer("final_readiness"),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("tests_student_idx").on(t.ownerFamilyId, t.studentId)]);
+export type Test = typeof tests.$inferSelect;
+
+/** Notes, guides and slides for a test. Uploads are kept in the database; Drive files are read from Drive. */
+export const testMaterials = pgTable("test_materials", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  testId: uuid("test_id").notNull().references(() => tests.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  source: text("source", { enum: ["upload", "drive"] }).notNull(),
+  mediaType: text("media_type").notNull().default(""),
+  data: text("data").notNull().default(""),
+  driveId: text("drive_id"),
+  resourceKey: text("resource_key"),
+  bytes: integer("bytes").notNull().default(0),
+  addedBy: text("added_by").notNull(),
+  // when it was read into the topic map (null = added since)
+  mappedAt: timestamp("mapped_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("test_materials_test_idx").on(t.testId)]);
+
+export const testTopics = pgTable("test_topics", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  testId: uuid("test_id").notNull().references(() => tests.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  title: text("title").notNull(),
+  summary: text("summary").notNull().default(""),
+  // 1 (small) to 5 (big)
+  weight: integer("weight").notNull().default(3),
+  keyPoints: jsonb("key_points").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  // whether the topic has steps or events that go in order
+  ordered: boolean("ordered").notNull().default(false),
+  flag: text("flag", { enum: ["focus", "skip"] }),
+  learnedAt: timestamp("learned_at", { withTimezone: true }),
+}, (t) => [index("test_topics_test_idx").on(t.testId)]);
+export type TestTopic = typeof testTopics.$inferSelect;
+
+/** Flashcards with simple spaced repetition (Leitner boxes). */
+export const flashcards = pgTable("flashcards", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  testId: uuid("test_id").notNull().references(() => tests.id, { onDelete: "cascade" }),
+  topicId: uuid("topic_id").notNull().references(() => testTopics.id, { onDelete: "cascade" }),
+  front: text("front").notNull(),
+  back: text("back").notNull(),
+  box: integer("box").notNull().default(0),
+  // YYYY-MM-DD when it's next due; null = not introduced yet
+  due: text("due"),
+  reviews: integer("reviews").notNull().default(0),
+  misses: integer("misses").notNull().default(0),
+}, (t) => [index("flashcards_test_idx").on(t.testId)]);
+export type Flashcard = typeof flashcards.$inferSelect;
+
+export type SessionKind = "learn" | "mixed" | "practice" | "review";
+/** One ~20-minute session on the plan. */
+export const studySessions = pgTable("study_sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  testId: uuid("test_id").notNull().references(() => tests.id, { onDelete: "cascade" }),
+  day: text("day").notNull(),
+  slot: integer("slot").notNull().default(0),
+  kind: text("kind", { enum: ["learn", "mixed", "practice", "review"] }).notNull(),
+  topicIds: jsonb("topic_ids").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  status: text("status", { enum: ["planned", "done", "missed"] }).notNull().default("planned"),
+  // for a missed session: the day its work moved to
+  movedTo: text("moved_to"),
+  content: jsonb("content"),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  activeMs: integer("active_ms").notNull().default(0),
+  idleMs: integer("idle_ms").notNull().default(0),
+  awayMs: integer("away_ms").notNull().default(0),
+  pieces: integer("pieces").notNull().default(0),
+  rushed: integer("rushed").notNull().default(0),
+  answered: integer("answered").notNull().default(0),
+  score: integer("score"),
+  total: integer("total"),
+  confidence: integer("confidence"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("study_sessions_test_idx").on(t.testId, t.day)]);
+export type StudySession = typeof studySessions.$inferSelect;
+
+/** Every graded answer in a plan, by topic: the evidence behind readiness and sticking points. */
+export const topicResults = pgTable("topic_results", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  testId: uuid("test_id").notNull().references(() => tests.id, { onDelete: "cascade" }),
+  topicId: uuid("topic_id"),
+  sessionId: uuid("session_id"),
+  // card | match | fill | order | short | quiz | check | practice
+  source: text("source").notNull(),
+  itemKey: text("item_key").notNull().default(""),
+  prompt: text("prompt").notNull().default(""),
+  answer: text("answer").notNull().default(""),
+  correct: boolean("correct").notNull(),
+  ms: integer("ms").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("topic_results_test_idx").on(t.testId, t.topicId)]);
+
+/** How a teacher writes tests, built by Claude from past tests with answers. One per teacher name per family. */
+export const teacherProfiles = pgTable("teacher_profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerFamilyId: uuid("owner_family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+  teacher: text("teacher").notNull(),
+  profile: jsonb("profile").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  sampleCount: integer("sample_count").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("teacher_profiles_name_idx").on(t.ownerFamilyId, t.teacher)]);
+
+export const teacherSamples = pgTable("teacher_samples", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profileId: uuid("profile_id").notNull().references(() => teacherProfiles.id, { onDelete: "cascade" }),
+  studentId: text("student_id").notNull(),
+  name: text("name").notNull(),
+  graded: boolean("graded").notNull().default(false),
+  extracted: jsonb("extracted").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** A parent's email choices. No row = both on. */
+export const notifyPrefs = pgTable("notify_prefs", {
+  userId: text("user_id").primaryKey(),
+  alerts: boolean("alerts").notNull().default(true),
+  digest: boolean("digest").notNull().default(true),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Alerts already sent, so each goes out once. */
+export const alertLog = pgTable("alert_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  testId: uuid("test_id").notNull(),
+  kind: text("kind").notNull(),
+  key: text("key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("alert_log_once_idx").on(t.testId, t.kind, t.key)]);
+
+/** Browser notification subscriptions for study reminders. */
+export const pushSubs = pgTable("push_subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull(),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

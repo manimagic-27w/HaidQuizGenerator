@@ -6,10 +6,10 @@ import type { Student } from "@/lib/auth";
 import DraftReview from "@/components/DraftReview";
 import { prepare } from "@/lib/imagePrep";
 
-type DriveKind = "pdf" | "image" | "doc" | "slides";
+type DriveKind = "pdf" | "image" | "doc" | "slides" | "pptx";
 type DriveFile = { id: string; resourceKey?: string; name: string; kind: DriveKind };
 type Picked = { file: File; preview: string | null };
-const DRIVE_LABEL: Record<DriveKind, string> = { pdf: "PDF", image: "Photo", doc: "Doc", slides: "Slides" };
+const DRIVE_LABEL: Record<DriveKind, string> = { pdf: "PDF", image: "Photo", doc: "Doc", slides: "Slides", pptx: "PowerPoint" };
 export default function NewQuiz({ students }: { students: Student[] }) {
   const [picked, setPicked] = useState<Picked[]>([]);
   const [focus, setFocus] = useState("");
@@ -34,8 +34,8 @@ export default function NewQuiz({ students }: { students: Student[] }) {
 
   function addFiles(list: FileList | null) {
     if (!list) return;
-    const ok = [...list].filter((f) => f.type.startsWith("image/") || f.type === "application/pdf");
-    setError(ok.length < list.length ? "Some files were skipped. Use photos (JPG or PNG) or PDFs." : "");
+    const ok = [...list].filter((f) => f.type.startsWith("image/") || f.type === "application/pdf" || /\.pptx$/i.test(f.name));
+    setError(ok.length < list.length ? "Some files were skipped. Use photos (JPG or PNG), PDFs or PowerPoint (.pptx) files." : "");
     setPicked((p) => [...p, ...ok.map((file) => ({ file, preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : null }))]);
   }
 
@@ -93,7 +93,7 @@ export default function NewQuiz({ students }: { students: Student[] }) {
         className={`drop ${over ? "over" : ""}`} htmlFor="files"
         onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); addFiles(e.dataTransfer.files); }}>
-        <b>Choose photos or a PDF</b><br />
+        <b>Choose photos, a PDF or a PowerPoint</b><br />
         <span className="small muted">or drop them here. Include every page of the guide.</span>
       </label>
       <div className="field">
@@ -104,10 +104,10 @@ export default function NewQuiz({ students }: { students: Student[] }) {
             placeholder="https://drive.google.com/… (a file or a folder)" disabled={busy} />
           <button className="btn" onClick={addLink} disabled={!link.trim() || looking || busy}>{looking ? "Checking…" : "Add"}</button>
         </div>
-        <span className="small muted">PDFs, photos, Google Docs and Slides. In Drive, set sharing to &quot;Anyone with the link&quot; first.</span>
+        <span className="small muted">PDFs, photos, PowerPoints, Google Docs and Slides. In Drive, set sharing to &quot;Anyone with the link&quot; first.</span>
         {driveNote && <span className="small muted">{driveNote}</span>}
       </div>
-      <input id="files" type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+      <input id="files" type="file" accept="image/*,application/pdf,.pptx" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
       {(picked.length > 0 || drive.length > 0) && (
         <div className="files">
           {drive.map((d) => (
@@ -120,7 +120,7 @@ export default function NewQuiz({ students }: { students: Student[] }) {
           ))}
           {picked.map((p, i) => (
             <div className="file" key={i}>
-              {p.preview ? <img src={p.preview} alt="" /> : <span className="pill info">PDF</span>}
+              {p.preview ? <img src={p.preview} alt="" /> : <span className="pill info">{/\.pptx$/i.test(p.file.name) ? "PowerPoint" : "PDF"}</span>}
               <span>{p.file.name}</span>
               <button className="btn ghost sm" aria-label={`Remove ${p.file.name}`} disabled={busy}
                 onClick={() => setPicked(picked.filter((_, j) => j !== i))}>×</button>
