@@ -39,6 +39,7 @@ export default async function Guide() {
           <li>They get an invitation email, tap the link, and create an account <b>with that same email</b>.</li>
         </ol>
         <p className="note">Your child shows up as <b>Signed in</b> once they&apos;ve logged in. Until then you&apos;ll see <b>Invite sent</b>, with buttons to resend or cancel. Ask them to check spam if the email doesn&apos;t arrive.</p>
+        <p className="note">Once they&apos;re signed in, open the <Link href="/classes">Classes</Link> tab to set up their schedule for the school year: each class, the teacher, and whether it runs all year or one semester (fall or spring). Your child can add and fix classes too, from <b>My classes</b> on their home screen.</p>
       </section>
 
       <section id="quiz">

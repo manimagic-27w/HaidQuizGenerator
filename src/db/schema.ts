@@ -160,3 +160,18 @@ export type SpellingList = typeof spellingLists.$inferSelect;
 export type SpellingWord = typeof spellingWords.$inferSelect;
 export type SpellingSession = typeof spellingSessions.$inferSelect;
 export type SpellingResult = typeof spellingResults.$inferSelect;
+
+/** A child's class schedule, one row per class per school year. Parents and the child can both edit it. */
+export const classes = pgTable("classes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerFamilyId: uuid("owner_family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+  // Clerk user id of the child
+  studentId: text("student_id").notNull(),
+  // e.g. "2026-27"
+  schoolYear: text("school_year").notNull(),
+  name: text("name").notNull(),
+  teacher: text("teacher").notNull().default(""),
+  // full year, or a fall or spring semester
+  term: text("term", { enum: ["year", "fall", "spring"] }).notNull().default("year"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("classes_student_idx").on(t.ownerFamilyId, t.studentId, t.schoolYear)]);

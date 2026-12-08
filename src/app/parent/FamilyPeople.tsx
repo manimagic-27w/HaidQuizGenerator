@@ -44,6 +44,7 @@ export default function FamilyPeople({ familyName, people }: { familyName: strin
             <div className="row">
               {p.role === "child" && (p.signedIn ? <span className="pill good">Signed in</span> : <span className="pill warn">Invite sent</span>)}
               {p.role === "child" && p.signedIn && p.userId && <Link className="btn sm" href={`/parent/view/${p.userId}`}>See their view</Link>}
+              {p.role === "child" && p.signedIn && p.userId && <Link className="btn sm" href={`/classes?student=${p.userId}`}>Classes</Link>}
               {p.role === "child" && !p.signedIn && (
                 <button className="btn sm" disabled={busy === p.id}
                   onClick={() => act(p.id, `/api/family/children/${p.id}/resend`, "POST", null, () => `Sent ${p.email} a new invitation.`)}>Resend</button>

@@ -149,6 +149,16 @@ const steps = [
   ["attempts_student_idx", `CREATE INDEX IF NOT EXISTS "attempts_student_idx" ON "attempts" USING btree ("student_id")`],
   ["attempts_started_idx", `CREATE INDEX IF NOT EXISTS "attempts_started_idx" ON "attempts" USING btree ("started_at")`],
   ["questions_quiz_idx", `CREATE INDEX IF NOT EXISTS "questions_quiz_idx" ON "questions" USING btree ("quiz_id")`],
+  ["classes table", `CREATE TABLE IF NOT EXISTS "classes" (
+    "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+    "owner_family_id" uuid NOT NULL REFERENCES "families"("id") ON DELETE cascade,
+    "student_id" text NOT NULL,
+    "school_year" text NOT NULL,
+    "name" text NOT NULL,
+    "teacher" text DEFAULT '' NOT NULL,
+    "term" text DEFAULT 'year' NOT NULL,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL)`],
+  ["classes_student_idx", `CREATE INDEX IF NOT EXISTS "classes_student_idx" ON "classes" USING btree ("owner_family_id","student_id","school_year")`],
 ];
 
 const sql = neon(url);

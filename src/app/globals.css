@@ -291,3 +291,9 @@ td select { border: 1px solid var(--rule); background: var(--paper); border-radi
 .viewas .btn { border-color: transparent; }
 .viewas-frame { display: flex; flex-direction: column; gap: 26px; border: 2px dashed var(--hi); border-radius: 16px; padding: 18px; }
 @media (max-width: 480px) { .viewas-frame { padding: 12px; border-radius: 12px; } }
+
+/* class schedule */
+.seg { display: inline-flex; gap: 2px; background: var(--paper); border: 1px solid var(--rule); border-radius: 9px; padding: 2px; }
+.seg button { border: 0; background: transparent; border-radius: 7px; padding: 6px 14px; min-height: 34px; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }

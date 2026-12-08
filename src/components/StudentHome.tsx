@@ -33,7 +33,10 @@ export default async function StudentHome({ familyId, student, parentView = fals
   return (
     <>
       <section className="stack">
-        <h1>{`Ready to study${firstName ? `, ${firstName}` : ""}?`}</h1>
+        <div className="spread">
+          <h1>{`Ready to study${firstName ? `, ${firstName}` : ""}?`}</h1>
+          <Link className="btn sm" href={parentView ? `/classes?student=${student.id}` : "/classes"}>{parentView ? "Their classes" : "My classes"}</Link>
+        </div>
         <p className="muted">{spelling.length && !list.length ? "Pick a spelling game. Turn your sound on!" : "Pick a quiz or a spelling game. Take your time."}</p>
       </section>
       {!list.length && spelling.length ? null : !list.length ? (
