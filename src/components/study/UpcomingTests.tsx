@@ -25,10 +25,10 @@ export default async function UpcomingTests({ familyId, students }: { familyId: 
       ) : kids.length > 1 ? kids.map((k) => (
         <div className="stack" key={k.id}>
           <h3>{first(k.id)}</h3>
-          <div className="qlist">{sums.filter((s) => s.test.studentId === k.id).map((s) => <TestCard key={s.test.id} sum={s} href={`/tests/${s.test.id}`} />)}</div>
+          <div className="qlist">{sums.filter((s) => s.test.studentId === k.id).map((s) => <TestCard key={s.test.id} sum={s} href={`/tests/${s.test.id}`} parent />)}</div>
         </div>
       )) : (
-        <div className="qlist">{sums.map((s) => <TestCard key={s.test.id} sum={s} who={first(s.test.studentId)} href={`/tests/${s.test.id}`} />)}</div>
+        <div className="qlist">{sums.map((s) => <TestCard key={s.test.id} sum={s} who={first(s.test.studentId)} href={`/tests/${s.test.id}`} parent />)}</div>
       )}
     </section>
   );

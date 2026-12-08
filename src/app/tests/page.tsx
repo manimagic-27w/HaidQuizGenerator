@@ -44,11 +44,11 @@ export default async function TestsPage() {
         groups.map((g) => (
           <section className="stack" key={g.k.id}>
             <h2>{g.k.name.split(" ")[0]}</h2>
-            <div className="qlist">{g.list.map((s) => <TestCard key={s.test.id} sum={s} href={`/tests/${s.test.id}`} />)}</div>
+            <div className="qlist">{g.list.map((s) => <TestCard key={s.test.id} sum={s} href={`/tests/${s.test.id}`} parent={viewer.isParent} />)}</div>
           </section>
         ))
       ) : (
-        <div className="qlist">{upcoming.map((s) => <TestCard key={s.test.id} sum={s} who={viewer.isParent ? name(s.test.studentId) : undefined} href={`/tests/${s.test.id}`} />)}</div>
+        <div className="qlist">{upcoming.map((s) => <TestCard key={s.test.id} sum={s} who={viewer.isParent ? name(s.test.studentId) : undefined} href={`/tests/${s.test.id}`} parent={viewer.isParent} />)}</div>
       )}
 
       {past.length > 0 && (

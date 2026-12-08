@@ -11,6 +11,7 @@ const SECTIONS = [
   ["kids", "What your kids see"],
   ["progress", "Check how it's going"],
   ["round", "Make the next round"],
+  ["plans", "Study plans for tests"],
   ["limit", "Your monthly limit"],
   ["help", "If something's off"],
 ] as const;
@@ -107,13 +108,25 @@ export default async function Guide() {
         <p className="note">A good rhythm: first quiz early in the week, next round a day or two later, one more the night before the test.</p>
       </section>
 
+      <section id="plans">
+        <h2><span className="step">7</span>Study plans for tests</h2>
+        <p>When a test is announced, your child (or you) adds it under <Link href="/tests">Tests</Link>: the class, the date, and the notes, study guide and slides, as photos, PDFs, PowerPoints or a Google Drive link. Quiz Desk reads them once, builds a topic map to check, and spreads 20-minute sessions over the days left: flashcards, worksheets and short quizzes, a timed practice test two days out, and a light review the last day.</p>
+        <ul>
+          <li>The plan starts right away; you get an email and a <b>New plan</b> badge, and can adjust it anytime.</li>
+          <li>Upcoming tests sit at the top of the Parent tab with a status: on track, slightly behind, behind, or at risk. Open one to see readiness by topic, sticking points, effort and the day-by-day timeline.</li>
+          <li>You can change the date, mark days off, flag a topic as extra focus or not on the test, pause, or leave a note she sees at her next session. You can&apos;t change her results.</li>
+          <li>After the test she enters the grade; it counts once you approve or correct it.</li>
+          <li>On the Classes page, <b>Past tests</b> on a class lets you add old tests with answers so practice looks like that teacher&apos;s real tests.</li>
+        </ul>
+      </section>
+
       <section id="limit">
-        <h2><span className="step">7</span>Your monthly limit</h2>
+        <h2><span className="step">8</span>Your monthly limit</h2>
         <p>New quizzes, next rounds, spelling lists and your kids&apos; practice quizzes each count as one toward your family&apos;s monthly limit. The Parent tab shows how many you have left, and the count resets on the 1st. Taking quizzes and playing the spelling games never counts.</p>
       </section>
 
       <section id="help">
-        <h2><span className="step">8</span>If something&apos;s off</h2>
+        <h2><span className="step">9</span>If something&apos;s off</h2>
         <dl className="terms">
           <div><dt>Your child isn&apos;t in the Assign list</dt><dd>They haven&apos;t signed in yet. Once they do, they appear there. Until then, choose <b>Every student</b>.</dd></div>
           <div><dt>&ldquo;Your account isn&apos;t set up yet&rdquo;</dt><dd>They signed in with a different email than the one invited, often by tapping &ldquo;Continue with Google.&rdquo; Sign out and use the invited address, or invite the address they used.</dd></div>

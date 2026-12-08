@@ -95,7 +95,7 @@ Read all of them and build a topic map that every study session will be generate
 - Skip anything you can't read clearly. Use only what's in the materials.
 If the files are not class material, set not_study_material and leave topics empty.`;
   type Raw = { subject?: string; not_study_material?: string; topics?: { title?: string; summary?: string; weight?: number; key_points?: string[]; ordered?: boolean; cards?: { front?: string; back?: string }[] }[] };
-  const raw = await callTool<Raw>(mapTool, [...blocks, { type: "text", text: prompt }], 24000);
+  const raw = await callTool<Raw>(mapTool, [...blocks, { type: "text", text: prompt }], 20000); // above ~21k the SDK requires streaming
   if (raw.not_study_material && !raw.topics?.length) throw new StudyGuideError(`Those files don't look like class material: ${raw.not_study_material}`);
   const topics: MapTopic[] = arr<NonNullable<Raw["topics"]>[number]>(raw.topics).map((t) => ({
     title: str(t.title, 80), summary: str(t.summary, 1200), weight: Math.max(1, Math.min(5, Math.round(Number(t.weight) || 3))),

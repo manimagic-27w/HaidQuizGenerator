@@ -339,3 +339,4 @@ table.timeline tr.testday td { font-weight: 600; background: var(--hi); color: v
 .order li.ok { border-color: var(--good); background: var(--good-soft); }
 .order li.no { border-color: var(--bad); background: var(--bad-soft); }
 .sheet textarea { border: 1px solid var(--rule); background: var(--paper); border-radius: 8px; padding: 9px 11px; width: 100%; font: inherit; }
+.stack > .pill { align-self: flex-start; }

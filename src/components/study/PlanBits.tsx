@@ -30,7 +30,7 @@ function sessionLine(s: { kind: string; topicIds: string[] }, topics: TestSummar
 }
 
 /** A card for an upcoming test: who and what, when, status, progress, readiness, last and next. */
-export function TestCard({ sum, who, href }: { sum: TestSummary; who?: string; href: string }) {
+export function TestCard({ sum, who, href, parent = false }: { sum: TestSummary; who?: string; href: string; parent?: boolean }) {
   const { test, status, readiness, done, planned, last, next, today, topics } = sum;
   return (
     <article className="sheet qcard">
@@ -38,8 +38,8 @@ export function TestCard({ sum, who, href }: { sum: TestSummary; who?: string; h
         {who && <span className="pill hi">{who}</span>}
         {test.subject && <span className="pill info">{test.subject}</span>}
         <StatusPill s={status} />
-        {!test.reviewedAt && test.status === "active" && who && <span className="pill warn">New plan</span>}
-        {test.gradeStatus === "pending" && who && <span className="pill warn">Grade to approve</span>}
+        {!test.reviewedAt && test.status === "active" && parent && <span className="pill warn">New plan</span>}
+        {test.gradeStatus === "pending" && parent && <span className="pill warn">Grade to approve</span>}
       </div>
       <h3>{test.title}</h3>
       <p className="small muted">{fmtDay(test.testDate, { weekday: "long", month: "short", day: "numeric" })} · {countdown(test.testDate, today)}</p>
