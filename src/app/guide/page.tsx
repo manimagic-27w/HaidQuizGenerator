@@ -46,7 +46,7 @@ export default async function Guide() {
         <h2><span className="step">2</span>Make a quiz from a study guide</h2>
         <ol>
           <li>On the Parent tab, tap <Link href="/parent/new">New quiz from study guide</Link>.</li>
-          <li>Snap photos of every page of the guide, or upload the PDF. Add a note if you want to steer it, like &ldquo;only sections 3 and 4&rdquo;.</li>
+          <li>Snap photos of every page of the guide, or upload the PDF. Or paste a Google Drive link to a file or a whole folder (PDFs, photos, Google Docs or Slides); in Drive, set its sharing to &ldquo;Anyone with the link&rdquo; first. Add a note if you want to steer it, like &ldquo;only sections 3 and 4&rdquo;.</li>
           <li>Tap <b>Write 20 questions</b> and give it a minute or two.</li>
           <li>Read through the questions. You can reword any of them, tap a different circle to change the right answer, or remove ones you don&apos;t like.</li>
           <li>Under <b>Assign to</b>, pick which child gets it, then tap <b>Publish quiz</b>.</li>
