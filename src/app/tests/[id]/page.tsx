@@ -36,6 +36,12 @@ export default async function TestPage({ params }: { params: Promise<{ id: strin
   const todays = sessions.filter((s) => s.day === today && s.status === "planned");
   const next = sum.next;
   const title = (id: string) => topics.find((t) => t.id === id)?.title || "a topic";
+  // The session a missed one's work moved into, so the timeline can link straight to it.
+  const movedInto = (m: (typeof sessions)[number]) => {
+    const onDay = sessions.filter((x) => x.day === m.movedTo && x.status === "planned");
+    return onDay.find((x) => x.topicIds.some((id) => m.topicIds.includes(id))) || onDay[0] || null;
+  };
+  const sessionHref = (id: string) => `/tests/${test.id}/session/${id}`;
 
   // Confidence vs. reality, per finished session.
   const mismatches = sessions.filter((s) => s.status === "done" && s.confidence != null && s.total).flatMap((s) => {
@@ -186,10 +192,16 @@ export default async function TestPage({ params }: { params: Promise<{ id: strin
                       <tr key={s.id} className={s.status === "missed" ? "missed" : d === today ? "now" : ""}>
                         <td>{fmtDay(d)}{test.sessionsPerDay > 1 ? ` #${s.slot + 1}` : ""}</td>
                         <td style={{ whiteSpace: "normal" }}>
-                          {s.status === "done" && !asParent ? <Link href={`/tests/${test.id}/session/${s.id}`}>{sessionLine(s, topics)}</Link> : sessionLine(s, topics)}
+                          {!asParent && (s.status === "done" || (s.status === "planned" && d === today && test.status === "active")) ? <Link href={sessionHref(s.id)}>{sessionLine(s, topics)}</Link> : sessionLine(s, topics)}
                           {s.kind !== "learn" && s.topicIds.length > 0 && s.status !== "planned" && <span className="small muted"> · {s.topicIds.slice(0, 3).map(title).join(", ")}</span>}
                         </td>
-                        <td>{s.status === "done" ? <span className="pill good">Done</span> : s.status === "missed" ? <span className="pill bad">Missed{s.movedTo ? ` → ${relDay(s.movedTo, today)}` : ""}</span> : s.startedAt ? <span className="pill info">Started</span> : d === today ? <span className="pill hi">Today</span> : <span className="small muted">{KIND_LABEL[s.kind]}</span>}</td>
+                        <td>{s.status === "done" ? <span className="pill good">Done</span> : s.status === "missed" ? (() => {
+                          const to = s.movedTo ? movedInto(s) : null;
+                          const label = s.movedTo ? `Missed · moved to ${relDay(s.movedTo, today)}` : "Missed";
+                          return !asParent && to && to.day === today && test.status === "active"
+                            ? <Link className="pill bad" href={sessionHref(to.id)} title="This work is part of today's session">{label}: do it now</Link>
+                            : <span className="pill bad">{label}</span>;
+                        })() : s.startedAt ? <span className="pill info">Started</span> : d === today ? (!asParent && test.status === "active" ? <Link className="pill hi" href={sessionHref(s.id)}>Today: start</Link> : <span className="pill hi">Today</span>) : <span className="small muted">{KIND_LABEL[s.kind]}</span>}</td>
                         <td className="n">{s.status === "done" && s.total ? `${Math.round((100 * (s.score || 0)) / s.total)}%` : ""}</td>
                         <td className="n">{s.status === "done" ? Math.round(s.activeMs / 60000) : ""}</td>
                       </tr>
