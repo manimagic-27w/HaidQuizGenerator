@@ -272,6 +272,8 @@ export const studySessions = pgTable("study_sessions", {
   kind: text("kind", { enum: ["learn", "mixed", "practice", "review"] }).notNull(),
   topicIds: jsonb("topic_ids").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   status: text("status", { enum: ["planned", "done", "missed"] }).notNull().default("planned"),
+  // extra practice: the finished session this redoes (new questions, same topics). Not part of the plan.
+  redoOf: uuid("redo_of"),
   // for a missed session: the day its work moved to
   movedTo: text("moved_to"),
   content: jsonb("content"),

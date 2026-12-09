@@ -47,7 +47,7 @@ export async function GET(req: Request) {
         html: emailHtml(`${t.title} is in 2 days`, [`Still weak: ${weak.map((w) => `${w.x.title} (${w.r?.pct ?? 0}%)`).join(", ")}. Her last sessions focus on these.`], link) })) alerts++;
     }
     // Reminder on her laptop when today's session isn't done yet.
-    const due = s.sessions.find((x) => x.day === today && x.status === "planned");
+    const due = s.sessions.find((x) => x.day === today && x.status === "planned" && !x.redoOf);
     if (due) reminders += await sendPush(t.studentId, {
       title: `Study time: ${t.title}`,
       body: `${KIND_LABEL[due.kind]}, about 20 minutes. Test ${s.status.daysLeft <= 1 ? "tomorrow" : `in ${s.status.daysLeft} days`}.`,

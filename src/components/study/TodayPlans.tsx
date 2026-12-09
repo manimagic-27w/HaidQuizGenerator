@@ -28,7 +28,7 @@ export default async function TodayPlans({ familyId, studentId, parentView = fal
       ) : (
         <div className="qlist">
           {sums.map((s) => {
-            const todays = s.sessions.filter((x) => x.day === s.today && x.status === "planned");
+            const todays = s.sessions.filter((x) => x.day === s.today && x.status === "planned" && !x.redoOf);
             const first = todays[0];
             const href = parentView || !first ? `/tests/${s.test.id}` : `/tests/${s.test.id}/session/${first.id}`;
             return (

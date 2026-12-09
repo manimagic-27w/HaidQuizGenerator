@@ -5,6 +5,7 @@ import Link from "next/link";
 import { IDLE_MS, RUSH_MS, LETTERS } from "@/lib/metrics";
 import { KIND_LABEL } from "@/lib/study/constants";
 import type { MCQ, Worksheet } from "@/lib/study/ai";
+import PracticeAgain from "./PracticeAgain";
 
 type Card = { id: string; topicId: string; front: string; back: string; isNew: boolean };
 type Content = { worksheets: Worksheet[]; quiz: MCQ[]; check: MCQ[]; practiceQuizId?: string };
@@ -35,7 +36,8 @@ function useFocusClock() {
   return t;
 }
 
-export default function SessionRunner({ sessionId, testId, testTitle, kind, note }: { sessionId: string; testId: string; testTitle: string; kind: string; note: string }) {
+export default function SessionRunner({ sessionId, testId, testTitle, kind, note, extra = false }: { sessionId: string; testId: string; testTitle: string; kind: string; note: string; extra?: boolean }) {
+  const label = extra ? "Extra practice" : KIND_LABEL[kind];
   const [content, setContent] = useState<Content | null>(null);
   const [cards, setCards] = useState<Card[]>([]);
   const [err, setErr] = useState("");
@@ -91,14 +93,14 @@ export default function SessionRunner({ sessionId, testId, testTitle, kind, note
 
   if (err) return (
     <section className="sheet stack">
-      <h1>{KIND_LABEL[kind]}</h1>
+      <h1>{label}</h1>
       <p className="err">{err}</p>
       <div className="row"><button className="btn primary" onClick={load}>Try again</button><Link className="btn" href={`/tests/${testId}`}>Back to the plan</Link></div>
     </section>
   );
   if (!content) return (
     <section className="sheet stack">
-      <h1>{KIND_LABEL[kind]}</h1>
+      <h1>{label}</h1>
       <p className="muted">Getting your session ready{wait > 4000 ? ". The first time, Quiz Desk writes the exercises, which takes up to a minute" : ""}… <span className="mono">{wait > 4000 ? `${Math.floor(wait / 1000)}s` : ""}</span></p>
       <div className="bar"><i style={{ width: `${Math.min(95, wait / 600)}%` }} /></div>
     </section>
@@ -117,7 +119,10 @@ export default function SessionRunner({ sessionId, testId, testTitle, kind, note
     <section className="sheet stack sp-done">
       <h1>Nice work!</h1>
       <p className="muted">{finished.pct != null ? `${finished.pct}% right this session. ` : ""}Your plan has been updated.</p>
-      <Link className="btn primary" href={`/tests/${testId}`}>Back to the plan</Link>
+      <div className="row">
+        <Link className="btn primary" href={`/tests/${testId}`}>Back to the plan</Link>
+        <PracticeAgain sessionId={sessionId} testId={testId} />
+      </div>
     </section>
   );
 
@@ -126,7 +131,7 @@ export default function SessionRunner({ sessionId, testId, testTitle, kind, note
     <>
       <section className="stack">
         <div className="spread">
-          <span className="small muted">{testTitle} · {KIND_LABEL[kind]}</span>
+          <span className="small muted">{testTitle} · {label}</span>
           <span className="small muted">Part {Math.min(step + 1, steps.length)} of {steps.length}</span>
         </div>
         <div className="bar"><i style={{ width: `${(100 * step) / steps.length}%` }} /></div>

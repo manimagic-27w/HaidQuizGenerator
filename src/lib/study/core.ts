@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lt, gte } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, gte } from "drizzle-orm";
 import {
   db, tests, testTopics, studySessions, topicResults, flashcards, quizzes, questions, teacherProfiles,
   type Test, type TestTopic, type StudySession,
@@ -49,8 +49,10 @@ export async function refreshTest(test: Test): Promise<Test> {
     test = t;
   }
   if (test.status !== "active") return test;
+  // Unfinished extra practice from earlier days just goes away; it was never part of the plan.
+  await db.delete(studySessions).where(and(eq(studySessions.testId, test.id), eq(studySessions.status, "planned"), lt(studySessions.day, today), isNotNull(studySessions.redoOf)));
   const missed = await db.update(studySessions).set({ status: "missed" })
-    .where(and(eq(studySessions.testId, test.id), eq(studySessions.status, "planned"), lt(studySessions.day, today)))
+    .where(and(eq(studySessions.testId, test.id), eq(studySessions.status, "planned"), lt(studySessions.day, today), isNull(studySessions.redoOf)))
     .returning({ id: studySessions.id });
   if (missed.length) await replan(test);
   return test;
@@ -60,7 +62,8 @@ export async function refreshTest(test: Test): Promise<Test> {
 export async function replan(test: Test) {
   const today = todayET();
   const topics = await db.select().from(testTopics).where(eq(testTopics.testId, test.id)).orderBy(asc(testTopics.position));
-  const sessions = await db.select().from(studySessions).where(eq(studySessions.testId, test.id));
+  // Extra practice sits outside the plan: it never uses up a slot and is never rebuilt.
+  const sessions = await db.select().from(studySessions).where(and(eq(studySessions.testId, test.id), isNull(studySessions.redoOf)));
   const dropIds = sessions.filter((s) => s.status === "planned" && !s.startedAt && s.day >= today).map((s) => s.id);
   const kept = sessions.filter((s) => !dropIds.includes(s.id));
   // Topics count as learned once a learn session covering them is done or under way.
@@ -97,11 +100,13 @@ export async function summarize(test: Test) {
   ]);
   const per = topicReadiness(topics.map((t) => t.id), results);
   const readiness = overallReadiness(topics, per);
-  const status = planStatus({ status: test.status, testDate: test.testDate, today, readiness, sessions });
-  const done = sessions.filter((s) => s.status === "done");
-  const planned = sessions.filter((s) => s.status !== "missed");
-  const last = [...done].sort((a, b) => (b.finishedAt?.getTime() || 0) - (a.finishedAt?.getTime() || 0))[0] || null;
-  const next = sessions.find((s) => s.status === "planned" && s.day >= today) || null;
+  const plan = sessions.filter((s) => !s.redoOf);
+  const status = planStatus({ status: test.status, testDate: test.testDate, today, readiness, sessions: plan });
+  const done = plan.filter((s) => s.status === "done");
+  const planned = plan.filter((s) => s.status !== "missed");
+  const extra = sessions.filter((s) => s.redoOf && s.status === "done").length;
+  const last = [...sessions.filter((s) => s.status === "done")].sort((a, b) => (b.finishedAt?.getTime() || 0) - (a.finishedAt?.getTime() || 0))[0] || null;
+  const next = plan.find((s) => s.status === "planned" && s.day >= today) || null;
   // Sticking points: what she missed more than once.
   const wrong = new Map<string, { prompt: string; answer: string; topicId: string | null; times: number; right: number }>();
   for (const r of results) {
@@ -113,7 +118,7 @@ export async function summarize(test: Test) {
   }
   const sticking = [...wrong.values()].filter((w) => w.times >= 2)
     .sort((a, b) => b.times - a.times).slice(0, 12);
-  return { test, topics, sessions, results, per, readiness, status, done: done.length, planned: planned.length, last, next, sticking, today };
+  return { test, topics, sessions, results, per, readiness, status, done: done.length, planned: planned.length, extra, last, next, sticking, today };
 }
 
 export const readyFor = (per: TopicReady[], id: string) => per.find((p) => p.topicId === id);
@@ -163,7 +168,7 @@ export async function ensureContent(session: StudySession, test: Test): Promise<
   }
 
   let main: TestTopic[];
-  if (session.kind === "learn") main = topics.filter((t) => session.topicIds.includes(t.id));
+  if (session.kind === "learn" || (session.redoOf && session.topicIds.length)) main = topics.filter((t) => session.topicIds.includes(t.id));
   else main = weakest(learned.length ? learned : topics, session.kind === "review" ? 3 : 2);
   if (!main.length) main = topics.slice(0, 2);
   const earlier = weakest(learned.filter((t) => !main.some((m) => m.id === t.id)), 3);
@@ -191,7 +196,7 @@ export async function ensureContent(session: StudySession, test: Test): Promise<
 /** The next session she hasn't opened yet, so it can be written ahead of time. */
 export async function nextUnwritten(testId: string) {
   const [s] = await db.select().from(studySessions)
-    .where(and(eq(studySessions.testId, testId), eq(studySessions.status, "planned"), isNull(studySessions.content), gte(studySessions.day, todayET())))
+    .where(and(eq(studySessions.testId, testId), eq(studySessions.status, "planned"), isNull(studySessions.content), isNull(studySessions.redoOf), gte(studySessions.day, todayET())))
     .orderBy(asc(studySessions.day), asc(studySessions.slot)).limit(1);
   return s || null;
 }

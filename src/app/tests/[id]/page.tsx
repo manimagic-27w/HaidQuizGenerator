@@ -33,12 +33,12 @@ export default async function TestPage({ params }: { params: Promise<{ id: strin
   }));
   const live = test.status === "active" || test.status === "paused" || test.status === "done";
   const testOver = test.testDate <= today;
-  const todays = sessions.filter((s) => s.day === today && s.status === "planned");
+  const todays = sessions.filter((s) => s.day === today && s.status === "planned" && !s.redoOf);
   const next = sum.next;
   const title = (id: string) => topics.find((t) => t.id === id)?.title || "a topic";
   // The session a missed one's work moved into, so the timeline can link straight to it.
   const movedInto = (m: (typeof sessions)[number]) => {
-    const onDay = sessions.filter((x) => x.day === m.movedTo && x.status === "planned");
+    const onDay = sessions.filter((x) => x.day === m.movedTo && x.status === "planned" && !x.redoOf);
     return onDay.find((x) => x.topicIds.some((id) => m.topicIds.includes(id))) || onDay[0] || null;
   };
   const sessionHref = (id: string) => `/tests/${test.id}/session/${id}`;
@@ -117,7 +117,7 @@ export default async function TestPage({ params }: { params: Promise<{ id: strin
 
           <section className="tiles">
             <div className="tile"><span className="small muted">Readiness</span><b>{readiness}%</b></div>
-            <div className="tile"><span className="small muted">Sessions done</span><b>{sum.done} / {sum.planned}</b></div>
+            <div className="tile"><span className="small muted">Sessions done</span><b>{sum.done} / {sum.planned}</b>{sum.extra > 0 && <span className="small muted">+ {sum.extra} extra practice</span>}</div>
             <div className="tile"><span className="small muted">Minutes studied</span><b>{minutes}</b></div>
             <div className="tile"><span className="small muted">Days left</span><b>{Math.max(0, daysBetween(today, test.testDate))}</b></div>
           </section>
@@ -192,6 +192,7 @@ export default async function TestPage({ params }: { params: Promise<{ id: strin
                       <tr key={s.id} className={s.status === "missed" ? "missed" : d === today ? "now" : ""}>
                         <td>{fmtDay(d)}{test.sessionsPerDay > 1 ? ` #${s.slot + 1}` : ""}</td>
                         <td style={{ whiteSpace: "normal" }}>
+                          {s.redoOf && <span className="pill info" style={{ marginRight: 6 }}>Extra</span>}
                           {!asParent && (s.status === "done" || (s.status === "planned" && d === today && test.status === "active")) ? <Link href={sessionHref(s.id)}>{sessionLine(s, topics)}</Link> : sessionLine(s, topics)}
                           {s.kind !== "learn" && s.topicIds.length > 0 && s.status !== "planned" && <span className="small muted"> · {s.topicIds.slice(0, 3).map(title).join(", ")}</span>}
                         </td>

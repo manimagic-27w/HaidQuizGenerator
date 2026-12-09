@@ -245,6 +245,7 @@ const steps = [
     "confidence" integer,
     "created_at" timestamp with time zone DEFAULT now() NOT NULL)`],
   ["study_sessions_test_idx", `CREATE INDEX IF NOT EXISTS "study_sessions_test_idx" ON "study_sessions" USING btree ("test_id","day")`],
+  ["study_sessions.redo_of column", `ALTER TABLE "study_sessions" ADD COLUMN IF NOT EXISTS "redo_of" uuid`],
   ["topic_results table", `CREATE TABLE IF NOT EXISTS "topic_results" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
     "test_id" uuid NOT NULL REFERENCES "tests"("id") ON DELETE cascade,
