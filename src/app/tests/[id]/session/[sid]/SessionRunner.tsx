@@ -137,7 +137,7 @@ export default function SessionRunner({ sessionId, testId, testTitle, kind, note
         <div className="bar"><i style={{ width: `${(100 * step) / steps.length}%` }} /></div>
         {note && step === 0 && <div className="callout"><b>Note from your parent:</b> {note}</div>}
       </section>
-      {cur?.kind === "cards" && <Cards cards={cards} onDone={async (marks) => { await save([], marks); next(); }} />}
+      {cur?.kind === "cards" && <Cards cards={cards} extra={extra} onDone={async (marks) => { await save([], marks); next(); }} />}
       {cur?.kind === "ws" && <WorksheetStep ws={content.worksheets[cur.index]} index={cur.index} sessionId={sessionId} onDone={async (items) => { await save(items); next(); }} />}
       {cur?.kind === "quiz" && <Questions title="Quiz" list={content.quiz} source="quiz" onDone={async (items) => { await save(items); next(); }} />}
       {cur?.kind === "check" && <Questions title="Quick check on earlier topics" list={content.check} source="check" onDone={async (items) => { await save(items); next(); }} />}
@@ -148,7 +148,7 @@ export default function SessionRunner({ sessionId, testId, testTitle, kind, note
 
 // ---------- flashcards ----------
 
-function Cards({ cards, onDone }: { cards: Card[]; onDone: (marks: { id: string; got: boolean }[]) => void }) {
+function Cards({ cards, extra, onDone }: { cards: Card[]; extra: boolean; onDone: (marks: { id: string; got: boolean }[]) => void }) {
   const [queue, setQueue] = useState(cards);
   const [flipped, setFlipped] = useState(false);
   const [marks, setMarks] = useState<{ id: string; got: boolean }[]>([]);
@@ -175,7 +175,7 @@ function Cards({ cards, onDone }: { cards: Card[]; onDone: (marks: { id: string;
   if (!card) return (
     <section className="sheet stack">
       <h2>Flashcards done</h2>
-      <p className="muted">{marks.filter((m) => m.got).length} of {marks.length} you knew on the first try. Missed cards come back sooner.</p>
+      <p className="muted">{marks.filter((m) => m.got).length} of {marks.length} you knew on the first try.{extra ? "" : " Missed cards come back sooner."}</p>
       <div className="row"><button className="btn primary" onClick={() => onDone(marks)}>Next</button></div>
     </section>
   );

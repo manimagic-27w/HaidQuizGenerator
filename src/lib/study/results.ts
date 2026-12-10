@@ -20,14 +20,14 @@ export const resultsSchema = z.object({
 });
 
 /** Saves graded answers (and flashcard marks) for a session, keeping only topics that belong to this test. */
-export async function recordResults(test: Test, sessionId: string, body: z.infer<typeof resultsSchema>) {
+export async function recordResults(test: Test, sessionId: string, body: z.infer<typeof resultsSchema>, extra = false) {
   const topicIds = new Set((await db.select({ id: testTopics.id }).from(testTopics).where(eq(testTopics.testId, test.id))).map((t) => t.id));
   const rows = body.items.map((i) => ({
     testId: test.id, sessionId, topicId: i.topicId && topicIds.has(i.topicId) ? i.topicId : null, source: i.source,
     itemKey: i.key, prompt: i.prompt, answer: i.answer, correct: i.correct, ms: Math.round(i.ms),
   }));
   for (const c of body.cards) {
-    const card = await markCard(test, c.id, c.got);
+    const card = await markCard(test, c.id, c.got, !extra);
     if (card) rows.push({ testId: test.id, sessionId, topicId: card.topicId, source: "card", itemKey: `card:${card.id}`, prompt: card.front, answer: card.back, correct: c.got, ms: 0 });
   }
   if (rows.length) await db.insert(topicResults).values(rows);

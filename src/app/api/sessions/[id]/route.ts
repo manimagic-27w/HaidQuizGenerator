@@ -52,6 +52,6 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (!got || got.asParent) return NextResponse.json({ error: "Session not found." }, { status: 404 });
   const parsed = resultsSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Bad results." }, { status: 400 });
-  const n = await recordResults(got.test, got.session.id, parsed.data);
+  const n = await recordResults(got.test, got.session.id, parsed.data, !!got.session.redoOf);
   return NextResponse.json({ ok: true, saved: n });
 }

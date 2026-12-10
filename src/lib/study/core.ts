@@ -209,15 +209,22 @@ const INTERVALS = [0, 1, 2, 4, 7, 14];
 export async function cardsFor(session: StudySession, test: Test, limit = 18) {
   const today = todayET();
   const all = await db.select().from(flashcards).where(eq(flashcards.testId, test.id));
+  // Extra practice reviews the session's own topics, the ones she misses most first, whatever their schedule.
+  if (session.redoOf) {
+    const mine = all.filter((c) => session.topicIds.includes(c.topicId))
+      .sort((a, b) => b.misses - a.misses || a.box - b.box || Math.random() - 0.5).slice(0, 15);
+    return mine.map((c) => ({ id: c.id, topicId: c.topicId, front: c.front, back: c.back, isNew: false }));
+  }
   const due = all.filter((c) => c.due && c.due <= today).sort((a, b) => a.box - b.box || (a.due! < b.due! ? -1 : 1));
   const fresh = session.kind === "learn" ? all.filter((c) => !c.due && session.topicIds.includes(c.topicId)) : [];
   const out = [...due.slice(0, Math.max(6, limit - fresh.length)), ...fresh].slice(0, limit + 6);
   return out.map((c) => ({ id: c.id, topicId: c.topicId, front: c.front, back: c.back, isNew: !c.due }));
 }
 
-export async function markCard(test: Test, cardId: string, gotIt: boolean) {
+/** Records a flashcard answer. With reschedule off (extra practice) the card's spacing is left as it was. */
+export async function markCard(test: Test, cardId: string, gotIt: boolean, reschedule = true) {
   const [c] = await db.select().from(flashcards).where(and(eq(flashcards.id, cardId), eq(flashcards.testId, test.id)));
-  if (!c) return null;
+  if (!c || !reschedule) return c || null;
   const today = todayET();
   const box = gotIt ? Math.min(INTERVALS.length - 1, c.box + 1) : 1;
   // Never schedule past the test: on the last days everything shy of mastered comes back.
